@@ -1,0 +1,13 @@
+(()=>{
+ const openedImage=new Image();openedImage.src='assets/bonus-bento-open.png';
+ const dialog=document.createElement('dialog');dialog.id='bonusGame';dialog.className='bonus-game';
+ dialog.innerHTML='<div class="bonus-panel"><span class="bonus-eyebrow">CAT BLOOM BONUS</span><h2>봄날의 도시락 소풍</h2><p class="bonus-instruction"></p><div class="bento-grid"></div><div class="bonus-total"><span>뽑은 배수</span><strong>—</strong></div><p class="bonus-note"></p><div class="bonus-actions"><button class="random-picks">랜덤으로 1개 고르기</button><button class="collect-bonus" hidden>프리스핀 시작</button></div></div>';
+ document.body.append(dialog);
+ const grid=dialog.querySelector('.bento-grid'),instruction=dialog.querySelector('.bonus-instruction'),summary=dialog.querySelector('.bonus-total strong'),collect=dialog.querySelector('.collect-bonus'),random=dialog.querySelector('.random-picks');
+ let active=false,resolveRound,picked=0,rewards=[],buttons=[],spinCount=3,selected=null;
+ function choose(i){if(!active||picked||buttons[i].disabled)return;const b=buttons[i];b.disabled=true;b.classList.add('opened');b.querySelector('img').src=openedImage.src;picked++;b.querySelector('strong').textContent='×'+rewards[i];b.setAttribute('aria-label',`${i+1}번 도시락, ${rewards[i]}배`);summary.textContent='×'+rewards[i];instruction.textContent=`×${rewards[i]} 준비 완료! 프리스핀 ${spinCount}회`;selected=rewards[i];buttons.forEach(button=>button.disabled=true);if(picked===1){random.hidden=true;collect.hidden=false;collect.textContent=`프리스핀 ${spinCount}회 시작`;collect.focus()}}
+ random.onclick=()=>choose(SlotRules.randomIndex(3));
+ collect.onclick=()=>{if(!active||picked!==1)return;active=false;dialog.close();const resolve=resolveRound;resolveRound=null;resolve([selected])};
+ dialog.addEventListener('cancel',e=>e.preventDefault());
+ window.BonusGame={play({test=false,count=3}={}){if(active)return Promise.reject(Error('보너스 게임 진행 중'));active=true;picked=0;selected=null;spinCount=count;collect.hidden=true;random.hidden=false;summary.textContent='?';instruction.textContent=`도시락 3개 중 1개를 골라 프리스핀 ${count}회에 쓸 배수를 뽑아 주세요`;dialog.querySelector('.bonus-note').textContent=(test?'테스트 · 보유 코인은 그대로예요. ':'')+'×1 · ×2 · ×3 · ×5 중 하나씩 나와요';rewards=Array.from({length:3},()=>SlotRules.multiplierValues[SlotRules.randomIndex(4)]);grid.replaceChildren();buttons=rewards.map((_,i)=>{const b=document.createElement('button');b.className='bento-choice';b.setAttribute('aria-label',`${i+1}번 도시락 열기`);b.innerHTML=`<img src="assets/bonus-bento.png" alt=""><strong></strong>`;b.onclick=()=>choose(i);grid.append(b);return b});dialog.showModal();buttons[0].focus();return new Promise(resolve=>resolveRound=resolve)}};
+})();
